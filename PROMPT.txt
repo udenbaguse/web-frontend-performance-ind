@@ -1,0 +1,184 @@
+DETAILS PACKAGE: simple-frontend-performance-ind
+
+Tagline: "Periksa performa web kamu dengan cepat & dapatkan saran yang langsung bisa diterapkan (dalam Bahasa Indonesia)"
+
+🎯 Tujuan Utama PACKAGE
+
+    Membantu frontend developer (pemula hingga profesional) untuk:
+
+    1. Mengecek performa web (local atau production) di berbagai devices dengan parameter yang penting & mudah dipahami.
+    2. Mendapatkan saran perbaikan yang spesifik & actionable (bukan hanya angka tanpa arahan).
+    3. Tidak perlu setup rumit atau memahami laporan teknis yang kompleks.
+
+🚀 Fitur Utama
+
+    1. Periksa Performa dengan 1 perintah
+        * Dapat dijalankan via CLI tanpa perlu instalasi awal (menggunakan npx web-frontend-performance).
+        * Mendukung 2 mode:
+             - Mode Local: Mengecek proyek yang berjalan di server lokal (misal htpps://localhost:3000)
+             - Mode Production: Mengecek url public (misal htpps://contoh.com).
+
+    2. Parameter yang diperiksa (Sederhana tapi Penting):
+        * Load Time: waktu total yang dibutuhkan halaman untuk dimuat sepenuhnya.
+        * Total Request: Jumlah request yang dilakukan (HTML, CSS, JS, gambar, dan lain-lain).
+        * Total File Size: Ukuran keseluruhan sumber daya halaman.
+        * Unused Resources: CSS/JS yang tidak digunakan oleh halaman (misal library besar tapi cuma 1 fungsi).
+        * Image Optimatization: Mengecek apakah gambar sudah dalam format optimal (WebP/AVIF) dan ukuran tepat.
+        * Render Blocking: Mengecek file CSS/JS yang menghambat rendering halaman.
+
+    3. Saran perbaikan yang Actionable
+
+        contoh output saran:
+
+         ❌ Load Time: 4.2 detik (idealnya < 2 detik).
+         💡 saran: Kompres gambar di halaman, atau gunakan lazy loading untuk gambar yang tidak berada di viewport awal.
+
+         ❌ Unused JS:Package lodash (ukuran hanya 50KB) hanya digunakan untuk fungsi debounce.
+         💡 Saran: Ganti dengan lodash.debounce (ukuran hanya 2KB) atau buat fungsi debounce sendiri.
+
+         ❌ Image Format: Gambar banner.jpg (ukuran 200KB) bisa dikonversi ke Webp untuk menghemat 60% ukuran.
+         💡 saran: Gunakan perintah squoosh-cli untuk mengkonversi gambar, atau setup plugin otomatis di bundler kamu.
+
+    4. Output yang Mudah Dibaca
+        * Tampilkan CLI dengan warna (hijau untuk baik, kuning untuk perlu perhatian, merah untuk bermasalah).
+        * Opsi untuk mengekspor hasil file CSV/JSON jika ingin dijadikan dokumentasi.
+
+
+🛠️ Cara Kerja Package
+ Package ini akan menggabungkan beberapa tools/open-source yang sudah ada, tapi membungkusnya dengan logika agar outputnya lebih sederhana dengan memberikan saran spesifik:
+ 1. Mengumpulkan Data: Menggunakan library seperti:
+    - axios atau node-fetch untuk mengambil halaman.
+    - lighthouse (dari google) tapi hanya mengambil data yang penting (tanpa semua detail).
+    - unusedcss atau purgecss untuk mendeteksi CSS tidak terpakai.
+    - image-size untuk mengecek format dan ukuran gambar.
+ 2. Analisa Data: Logika custom untuk menilai apakah parameter tersebut sudah baik atau perlu diperbaiki.
+ 3. Memberikan Saran: Database saran yang terhubung dengan masalah yang terdeteksi (misal jika ada gambar JPG besar -> saran konversi ke WebP).
+
+
+📁 Struktur Kode Package
+ web-frontend-performance-ind
+ |---bin
+ |   |-cli.js (Entry point CLI dijalankan via npx)
+ |
+ |---src
+ |   -analyzers (folder untuk logika analisis)
+ |     |-loadTime.js
+ |     |-unusedResources.js
+ |     |-imageChecker.js
+ |     |-renderBlocking.js
+
+ |   -suggestions (database saran perbaikan)
+ |    |-suggestionsDB.js
+
+ |   -utils
+ |    |-fetchPage.js
+ |    |-formatOutput.js
+
+ |   -index.js
+ |
+ |-package
+   |-package.json
+   |-README.md
+
+
+💻 Contoh Penggunaan
+1. Cek halaman local:
+    npx web-frontend-performance-ind check http://localhost:3000
+2. Cek halaman production:
+    npx web-frontend-performance-ind check https://my-webapp.com
+3. Ekspor hasil ke CSV
+    npx web-frontend-performance-ind check http://localhost:3000 --export=result.csv
+    npx web-frontend-performance-ind check https://my-webapp.com --export=result.csv
+4. Output contoh di CLI
+    ===============================================================================================
+    📊 Web Frontend Performance -> Indonesia
+    -----------------------------------------------------------------------------------------------
+    URL yang diperiksa: http://localhost:3000
+    -----------------------------------------------------------------------------------------------
+    ✅ Load Time: 1.8 detik (ideal)
+    ✅ Total Request: 12 (ideal < 20)
+    ⚠️ Total File Size: 850KB (perlu diperkecil, ideal < 500KB)
+    ❌ Unused Resources:
+        - CSS: 30% tidak terpakai di `style.css`
+        - JS: Package `lodash` (50KB) hanya digunakan 2%
+    ❌ Image Optimatization
+        - `hero.jpg` (200KB) -> bisa jadi WebP (70KB)
+        - `gallery.png` (150KB) -> bisa di-rezize ke 800px lebar
+    --------- ---------------------------------------------------------------------------------------
+    💡 Saran Perbaikan:
+        1. Untuk file size besar: Kompres gambar & hapus CSS/JS tidak terpakai.
+        2. Untuk `loadash`: Ganti dengan `loadash-es`  atau import fungsi spesifik saja.
+        3. untuk gambar: Konversi ke WebP menggunakan `squoosh-cli` atau plugin Vite.
+    =================================================================================================    
+
+⭐ Langkah Pengembangan awal
+    1. Inisialisasi Package NPM         
+        mkdir simple-frontend-performance
+        cd simple-frontend-performance
+        npm init -y
+    2. Pasang Dependency yang dibutuhkan   
+        npm i -D lighthouse axios image-size cli-table3 chalk
+            *lighthouse: Untuk mengambil performa dasar.
+            *axios: Untuk mengambil halaman & sumber daya.
+            *image-size: Untuk mengecek format & ukuran gambar.
+            *cli-table3 & talk: Untuk membuat output CLI yang menarik & berwarna.
+    3. Buat Entry Point CLI
+        Di folder bin/cli.js:
+        #!/usr/bin/env node
+        import { program } from 'commander'; // Pakai library commander untuk menangani CLI command
+        import { checkPerformance } from '../src/index.js';
+
+        program
+        .name('simple-frontend-performance')
+        .description('Periksa performa frontend dengan mudah!')
+        .version('1.0.0');
+
+        program
+        .command('check <url>')
+        .description('Periksa performa halaman dari URL yang diberikan')
+        .option('-e, --export <path>', 'Ekspor hasil ke file (CSV/JSON)')
+        .action(async (url, options) => {
+          await checkPerformance(url, options);
+         });
+
+        program.parse(process.argv);
+    4. Buat Logika Utama Analisis 
+        Di folder src/index.js:
+        import chalk from 'chalk';
+        import { getLoadTime } from './analyzers/loadTime.js';
+        import { checkImages } from './analyzers/imageChecker.js';
+        import { getSuggestions } from './suggestions/suggestionDB.js';
+        import { formatOutput } from './utils/formatOutput.js';
+
+        export async function checkPerformance(url, options) {
+         console.log(chalk.blue('📊 Memulai pemeriksaan performa...'));
+
+         // Ambil data dari berbagai analyzer
+        const loadTime = await getLoadTime(url);
+        const imageIssues = await checkImages(url);
+        const unusedResources = await checkUnusedResources(url);
+
+        // Kumpulkan hasil
+        const results = {
+        loadTime,
+         imageIssues,
+         unusedResources
+         };
+
+         // Ambil saran
+        const suggestions = getSuggestions(results);
+
+         // Tampilkan output
+         formatOutput(results, suggestions);
+
+         // Ekspor jika diperlukan
+         if (options.export) {
+          exportResults(results, suggestions, options.export);
+         }
+        }
+
+
+🎯 Target Pengguna  
+      * Frontend Developer pemula yang kesulitan memahami laporan lighthouse/WebPageTest.
+      * Tim kecil yang ingin memastikan performa aplikasi tetap baik tanpa proses yang rumit.
+      * Developer yang ingin melakukan pemeriksaan cepat sebelum deploy ke production.
